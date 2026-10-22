@@ -13,14 +13,17 @@ type FileStore struct {
 	path string
 }
 
+// NewFileStore creates a file-backed configuration store at path.
 func NewFileStore(path string) *FileStore {
 	return &FileStore{path: path}
 }
 
+// Path returns the configuration file path used by the store.
 func (s *FileStore) Path() string {
 	return s.path
 }
 
+// PathFor returns the configuration file path for an executable alias and environment.
 func PathFor(name, home, xdgConfigHome, configDir string) string {
 	if configDir != "" {
 		return filepath.Join(configDir, "config.json")
@@ -32,6 +35,7 @@ func PathFor(name, home, xdgConfigHome, configDir string) string {
 	return filepath.Join(base, name, "config.json")
 }
 
+// Load reads configuration values, returning an empty map when the file is absent.
 func (s *FileStore) Load() (map[string]string, error) {
 	data, err := os.ReadFile(s.path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -50,6 +54,7 @@ func (s *FileStore) Load() (map[string]string, error) {
 	return values, nil
 }
 
+// Save atomically writes configuration values with owner-only file permissions.
 func (s *FileStore) Save(values map[string]string) error {
 	data, err := json.MarshalIndent(values, "", "  ")
 	if err != nil {

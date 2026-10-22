@@ -14,6 +14,7 @@ var currentCmd = &Command{
 	Handler:     (*App).current,
 }
 
+// current prints the configured application and environment pair.
 func (a *App) current(_ context.Context, args []string) error {
 	if len(args) != 0 {
 		return errors.New("usage: current")

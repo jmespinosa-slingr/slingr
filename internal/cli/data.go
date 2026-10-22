@@ -11,6 +11,7 @@ import (
 	"strings"
 )
 
+// validateEntityName rejects missing, blank, and flag-like entity arguments.
 func validateEntityName(args []string, usage string) error {
 	if len(args) == 0 {
 		return errors.New(usage)
@@ -22,6 +23,7 @@ func validateEntityName(args []string, usage string) error {
 	return nil
 }
 
+// query fetches records matching the supplied entity query parameters.
 func (a *App) query(ctx context.Context, args []string) error {
 	if err := validateEntityName(args, "usage: query ENTITY [--field VALUE ...]"); err != nil {
 		return err
@@ -49,6 +51,7 @@ func (a *App) query(ctx context.Context, args []string) error {
 	return a.writeResponse(response)
 }
 
+// aggregate runs an ordered aggregation pipeline for an entity.
 func (a *App) aggregate(ctx context.Context, args []string) error {
 	if err := validateEntityName(args, "usage: aggregate ENTITY JSON_OPERATIONS"); err != nil {
 		return err
@@ -70,6 +73,7 @@ func (a *App) aggregate(ctx context.Context, args []string) error {
 	return a.writeResponse(response)
 }
 
+// get fetches and prints a record by entity and record ID.
 func (a *App) get(ctx context.Context, args []string) error {
 	if err := validateEntityName(args, "usage: get ENTITY RECORD_ID"); err != nil {
 		return err
@@ -84,6 +88,7 @@ func (a *App) get(ctx context.Context, args []string) error {
 	return a.writeResponse(response)
 }
 
+// create creates a record from the supplied field flags.
 func (a *App) create(ctx context.Context, args []string) error {
 	if err := validateEntityName(args, "usage: new ENTITY [--field VALUE ...]"); err != nil {
 		return err
@@ -99,6 +104,7 @@ func (a *App) create(ctx context.Context, args []string) error {
 	return a.writeResponse(response)
 }
 
+// remove deletes one record or asynchronously deletes records matching filters.
 func (a *App) remove(ctx context.Context, args []string) error {
 	if err := validateEntityName(args, "usage: remove ENTITY RECORD_ID | remove ENTITY --filter VALUE ..."); err != nil {
 		return err
@@ -144,6 +150,7 @@ func (a *App) remove(ctx context.Context, args []string) error {
 	return a.writeResponse(completed)
 }
 
+// edit fetches a record, merges field changes, and updates the record.
 func (a *App) edit(ctx context.Context, args []string) error {
 	if err := validateEntityName(args, "usage: edit ENTITY RECORD_ID [--field VALUE ...]"); err != nil {
 		return err
@@ -175,6 +182,7 @@ func (a *App) edit(ctx context.Context, args []string) error {
 	return a.writeResponse(response)
 }
 
+// action invokes an entity-level or record-level action and waits for any job.
 func (a *App) action(ctx context.Context, args []string) error {
 	if err := validateEntityName(args, "usage: action ENTITY ACTION_NAME [RECORD_ID] [--field VALUE ...]"); err != nil {
 		return err
@@ -208,6 +216,7 @@ func (a *App) action(ctx context.Context, args []string) error {
 	return a.writeResponse(response)
 }
 
+// writeResponse pretty-prints JSON responses and passes through non-JSON content.
 func (a *App) writeResponse(data []byte) error {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 {

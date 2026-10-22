@@ -10,6 +10,7 @@ import (
 	"strings"
 )
 
+// ReadPassword prompts for and reads a non-empty password, disabling terminal echo when possible.
 func ReadPassword(input io.Reader, prompt io.Writer) (string, error) {
 	if _, err := fmt.Fprint(prompt, "Password: "); err != nil {
 		return "", err

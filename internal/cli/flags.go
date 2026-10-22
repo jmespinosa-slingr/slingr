@@ -8,11 +8,13 @@ import (
 	"strings"
 )
 
+// flagEntry holds one parsed field flag before nested objects are constructed.
 type flagEntry struct {
 	field string
 	value any
 }
 
+// parseFlags parses field flags into a map, expanding dotted names into nested objects.
 func parseFlags(args []string) (map[string]any, error) {
 	root := make(map[string]any)
 	entries, err := parseFlagEntries(args)
@@ -27,6 +29,7 @@ func parseFlags(args []string) (map[string]any, error) {
 	return root, nil
 }
 
+// parseFlagValues parses field flags while preserving dotted names as flat keys.
 func parseFlagValues(args []string) (map[string]any, error) {
 	values := make(map[string]any)
 	entries, err := parseFlagEntries(args)
@@ -39,6 +42,7 @@ func parseFlagValues(args []string) (map[string]any, error) {
 	return values, nil
 }
 
+// parseFlagEntries validates flags and converts each value from JSON when possible.
 func parseFlagEntries(args []string) ([]flagEntry, error) {
 	var entries []flagEntry
 	for i := 0; i < len(args); {
@@ -63,6 +67,7 @@ func parseFlagEntries(args []string) ([]flagEntry, error) {
 	return entries, nil
 }
 
+// parseFlagValue decodes a complete JSON value or returns the input as plain text.
 func parseFlagValue(raw string) any {
 	var value any
 	decoder := json.NewDecoder(strings.NewReader(raw))
@@ -76,6 +81,7 @@ func parseFlagValue(raw string) any {
 	return raw
 }
 
+// setNested assigns a value at a dotted path, rejecting conflicting path shapes.
 func setNested(root map[string]any, path []string, value any) error {
 	if len(path) == 0 {
 		return errors.New("field name cannot be empty")
@@ -112,6 +118,7 @@ func setNested(root map[string]any, path []string, value any) error {
 	return nil
 }
 
+// mergeMaps recursively merges changes into destination, replacing scalar values.
 func mergeMaps(destination, changes map[string]any) {
 	for key, change := range changes {
 		changeObject, ok := change.(map[string]any)
@@ -128,6 +135,7 @@ func mergeMaps(destination, changes map[string]any) {
 	}
 }
 
+// queryValue converts a parsed flag value into its query or multipart representation.
 func queryValue(value any) string {
 	if text, ok := value.(string); ok {
 		return text

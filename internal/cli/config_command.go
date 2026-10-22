@@ -22,6 +22,7 @@ var configCmd = &Command{
 	Handler: (*App).configCommand,
 }
 
+// configCommand lists, reads, or updates persisted configuration values.
 func (a *App) configCommand(_ context.Context, args []string) error {
 	switch len(args) {
 	case 0:

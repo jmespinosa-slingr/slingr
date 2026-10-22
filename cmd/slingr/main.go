@@ -19,6 +19,7 @@ import (
 
 var version = "dev"
 
+// main wires process configuration and dependencies before running the CLI.
 func main() {
 	name := os.Getenv("EXE")
 	if name == "" {

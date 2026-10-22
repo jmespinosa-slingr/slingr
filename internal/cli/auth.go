@@ -9,6 +9,7 @@ import (
 	"strings"
 )
 
+// login parses password and impersonation arguments before authenticating.
 func (a *App) login(ctx context.Context, args []string) error {
 	passwordArgs := make([]string, 0, len(args))
 	impersonatedEmail := ""
@@ -40,6 +41,7 @@ func (a *App) login(ctx context.Context, args []string) error {
 	return a.loginAs(ctx, passwordArgs, impersonatedEmail)
 }
 
+// loginAs authenticates the configured user and persists the returned token.
 func (a *App) loginAs(ctx context.Context, args []string, impersonatedEmail string) error {
 	if err := a.requireConfig("app", "env", "email"); err != nil {
 		return err
@@ -83,6 +85,7 @@ func (a *App) loginAs(ctx context.Context, args []string, impersonatedEmail stri
 	return a.writeResponse([]byte(`{"success":true}`))
 }
 
+// logout ends the current session and removes its saved token and user name.
 func (a *App) logout(ctx context.Context, args []string) error {
 	if len(args) != 0 {
 		return errors.New("usage: logout")
@@ -103,6 +106,7 @@ func (a *App) logout(ctx context.Context, args []string) error {
 	return a.writeResponse(response)
 }
 
+// printToken writes the token associated with the configured app and environment.
 func (a *App) printToken(_ context.Context, args []string) error {
 	if len(args) != 0 {
 		return errors.New("usage: token")
@@ -115,6 +119,7 @@ func (a *App) printToken(_ context.Context, args []string) error {
 	return err
 }
 
+// whoami fetches and prints the current authenticated user.
 func (a *App) whoami(ctx context.Context, args []string) error {
 	if len(args) != 0 {
 		return errors.New("usage: whoami")

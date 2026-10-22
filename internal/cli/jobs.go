@@ -13,6 +13,7 @@ import (
 
 const jobPollInterval = 500 * time.Millisecond
 
+// queryString encodes parsed filter values as a URL query string.
 func queryString(values map[string]any) string {
 	params := url.Values{}
 	for key, value := range values {
@@ -24,6 +25,7 @@ func queryString(values map[string]any) string {
 	return ""
 }
 
+// waitForJobResponse requires a jobId in a response and polls until that job ends.
 func (a *App) waitForJobResponse(ctx context.Context, response []byte) ([]byte, error) {
 	var reference struct {
 		JobID string `json:"jobId"`
@@ -37,6 +39,7 @@ func (a *App) waitForJobResponse(ctx context.Context, response []byte) ([]byte, 
 	return a.waitForJob(ctx, reference.JobID)
 }
 
+// waitForJobIfPresent polls a returned job reference, otherwise passing the response through.
 func (a *App) waitForJobIfPresent(ctx context.Context, response []byte) ([]byte, error) {
 	var reference struct {
 		JobID string `json:"jobId"`
@@ -47,6 +50,7 @@ func (a *App) waitForJobIfPresent(ctx context.Context, response []byte) ([]byte,
 	return a.waitForJob(ctx, reference.JobID)
 }
 
+// waitForJob polls a job until completion, failure, an unknown status, or cancellation.
 func (a *App) waitForJob(ctx context.Context, jobID string) ([]byte, error) {
 	ticker := time.NewTicker(jobPollInterval)
 	defer ticker.Stop()
@@ -79,6 +83,7 @@ func (a *App) waitForJob(ctx context.Context, jobID string) ([]byte, error) {
 	}
 }
 
+// controlJob sends a stop, force-stop, cancel, or resume request for a job.
 func (a *App) controlJob(ctx context.Context, args []string, operation string) error {
 	if len(args) != 1 {
 		return fmt.Errorf("usage: jobs %s JOB_ID", operation)

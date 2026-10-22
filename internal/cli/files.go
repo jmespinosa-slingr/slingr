@@ -34,6 +34,7 @@ var downloadCmd = &Command{
 	Handler:     (*App).download,
 }
 
+// upload sends a local file as multipart form data and prints its API metadata.
 func (a *App) upload(ctx context.Context, args []string) error {
 	if len(args) != 1 {
 		return errors.New("usage: upload FILE_PATH")
@@ -69,6 +70,7 @@ func (a *App) upload(ctx context.Context, args []string) error {
 	return a.writeResponse(response)
 }
 
+// download writes an app file or record-associated file to disk or standard output.
 func (a *App) download(ctx context.Context, args []string) error {
 	var path, outputPath string
 	switch len(args) {

@@ -217,6 +217,7 @@ var jobsCmd = &Command{
 	},
 }
 
+// jobControlCmd creates a jobs subcommand that controls a job with operation.
 func jobControlCmd(operation, summary string) *Command {
 	endpointOperation := operation
 	if endpointOperation == "force-stop" {

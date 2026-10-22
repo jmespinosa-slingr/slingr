@@ -7,12 +7,14 @@ import (
 	"strings"
 )
 
+// configurationComplete reports whether all setup-required values are valid.
 func (a *App) configurationComplete() bool {
 	return strings.TrimSpace(a.config["app"]) != "" &&
 		strings.TrimSpace(a.config["email"]) != "" &&
 		(a.config["env"] == "dev" || a.config["env"] == "staging" || a.config["env"] == "prod")
 }
 
+// setupWizard interactively gathers and persists the app, environment, and email.
 func (a *App) setupWizard() error {
 	if _, err := fmt.Fprintf(a.output, "Slingr setup for %s\n", a.name); err != nil {
 		return err
@@ -50,6 +52,7 @@ func (a *App) setupWizard() error {
 	return err
 }
 
+// promptValue reads a non-empty value, using current as the default when omitted.
 func (a *App) promptValue(label, current string) (string, error) {
 	current = strings.TrimSpace(current)
 	if current == "" {

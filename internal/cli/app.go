@@ -11,17 +11,21 @@ import (
 	"github.com/espinosajuanma/slingr/internal/api"
 )
 
+// ConfigStore loads and persists the CLI's string-valued settings.
 type ConfigStore interface {
 	Load() (map[string]string, error)
 	Save(map[string]string) error
 }
 
+// API is the transport contract used by command handlers.
 type API interface {
 	Do(context.Context, api.Request) ([]byte, error)
 }
 
+// PasswordPrompt reads a password from the input and writes any prompt to output.
 type PasswordPrompt func(io.Reader, io.Writer) (string, error)
 
+// Options supplies the dependencies and process settings used to construct an App.
 type Options struct {
 	Name            string
 	Version         string
@@ -36,6 +40,7 @@ type Options struct {
 	CompletionPoint int
 }
 
+// App owns CLI configuration, command dispatch, and the dependencies used by handlers.
 type App struct {
 	name            string
 	version         string
@@ -53,6 +58,7 @@ type App struct {
 	commands        []*Command
 }
 
+// New validates dependencies and constructs an application with the built-in commands.
 func New(options Options) (*App, error) {
 	if options.Name == "" {
 		return nil, errors.New("executable name is required")
@@ -114,6 +120,7 @@ func New(options Options) (*App, error) {
 	}, nil
 }
 
+// Run loads configuration, resolves args, and invokes the selected command handler.
 func (a *App) Run(ctx context.Context, args []string) error {
 	if ctx == nil {
 		ctx = context.Background()
@@ -153,6 +160,7 @@ func (a *App) Run(ctx context.Context, args []string) error {
 	return command.Handler(a, ctx, commandArgs)
 }
 
+// isConfigurationCommand reports whether a command can run without setup values.
 func isConfigurationCommand(name string) bool {
 	switch name {
 	case "config", "help", "version", "path":
@@ -162,16 +170,19 @@ func isConfigurationCommand(name string) bool {
 	}
 }
 
+// usageText returns the executable's top-level command synopsis.
 func (a *App) usageText() string {
 	names := commandNames(a.commands)
 	return fmt.Sprintf("Usage: %s {%s}", a.name, strings.Join(names, "|"))
 }
 
+// usage writes the executable's top-level command synopsis to its output.
 func (a *App) usage() error {
 	_, err := fmt.Fprintln(a.output, a.usageText())
 	return err
 }
 
+// complete writes command names matching the current shell completion input.
 func (a *App) complete() {
 	line := a.completionLine
 	if a.completionPoint > 0 && a.completionPoint < len(line) {

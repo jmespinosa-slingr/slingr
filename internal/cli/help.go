@@ -18,6 +18,7 @@ var helpCmd = &Command{
 	Handler:     (*App).help,
 }
 
+// help displays the command index or a manual page for a selected command path.
 func (a *App) help(_ context.Context, args []string) error {
 	if len(args) == 0 {
 		return a.writeHelpIndex()
@@ -29,6 +30,7 @@ func (a *App) help(_ context.Context, args []string) error {
 	return a.writeManual(command, strings.Join(path, " "))
 }
 
+// writeHelpIndex prints the top-level command index.
 func (a *App) writeHelpIndex() error {
 	if _, err := fmt.Fprintln(a.output, formatHelpTitle(strings.ToUpper(a.name)+" - Slingr CLI manual", a.color)); err != nil {
 		return err
@@ -59,6 +61,7 @@ func (a *App) writeHelpIndex() error {
 	return err
 }
 
+// writeManual prints the detailed manual page for a command.
 func (a *App) writeManual(command *Command, path string) error {
 	if err := a.writeTitle("NAME"); err != nil {
 		return err
@@ -121,11 +124,13 @@ func (a *App) writeManual(command *Command, path string) error {
 	return writeManualSection(a.output, "API", command.Endpoints, a.color)
 }
 
+// writeTitle writes a formatted section heading.
 func (a *App) writeTitle(title string) error {
 	_, err := fmt.Fprintln(a.output, formatHelpTitle(title, a.color))
 	return err
 }
 
+// formatHelpTitle applies terminal styling to a help heading when enabled.
 func formatHelpTitle(title string, color bool) string {
 	if !color {
 		return title
@@ -133,6 +138,7 @@ func formatHelpTitle(title string, color bool) string {
 	return "\x1b[1;32m" + title + "\x1b[0m"
 }
 
+// colorOutputEnabled reports whether output is a terminal that supports color.
 func colorOutputEnabled(output io.Writer) bool {
 	if _, disabled := os.LookupEnv("NO_COLOR"); disabled || os.Getenv("TERM") == "dumb" {
 		return false
@@ -145,6 +151,7 @@ func colorOutputEnabled(output io.Writer) bool {
 	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }
 
+// writeManualSection prints a titled list of entries when the list is non-empty.
 func writeManualSection(output io.Writer, title string, entries []string, color bool) error {
 	if len(entries) == 0 {
 		return nil
@@ -160,6 +167,7 @@ func writeManualSection(output io.Writer, title string, entries []string, color 
 	return nil
 }
 
+// writeExamples prints command examples using the selected executable name.
 func writeExamples(output io.Writer, executable string, examples []string, color bool) error {
 	if len(examples) == 0 {
 		return nil

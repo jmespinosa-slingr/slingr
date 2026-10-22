@@ -7,6 +7,7 @@ import (
 	"strings"
 )
 
+// auditLogs queries audit history for an entity or one of its records.
 func (a *App) auditLogs(ctx context.Context, args []string) error {
 	if err := validateEntityName(args, "usage: audit ENTITY [RECORD_ID] [--filter VALUE ...]"); err != nil {
 		return err

@@ -22,6 +22,7 @@ var pathCmd = &Command{
 	Handler:     (*App).configPathCommand,
 }
 
+// versionCommand prints the configured CLI version or the development default.
 func (a *App) versionCommand(_ context.Context, args []string) error {
 	if len(args) != 0 {
 		return errors.New("usage: version")
@@ -34,6 +35,7 @@ func (a *App) versionCommand(_ context.Context, args []string) error {
 	return err
 }
 
+// configPathCommand prints the path used to store this executable's settings.
 func (a *App) configPathCommand(_ context.Context, args []string) error {
 	if len(args) != 0 {
 		return errors.New("usage: path")

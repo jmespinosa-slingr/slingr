@@ -11,11 +11,13 @@ import (
 	"strings"
 )
 
+// Client sends authenticated HTTP requests to a Slingr runtime API.
 type Client struct {
 	httpClient      *http.Client
 	baseURLOverride string
 }
 
+// Request describes one runtime API call and its optional payload or raw body.
 type Request struct {
 	App         string
 	Env         string
@@ -28,6 +30,7 @@ type Request struct {
 	Token       string
 }
 
+// NewClient creates a runtime API client, using http.DefaultClient when nil is supplied.
 func NewClient(httpClient *http.Client, baseURLOverride string) *Client {
 	if httpClient == nil {
 		httpClient = http.DefaultClient
@@ -35,6 +38,7 @@ func NewClient(httpClient *http.Client, baseURLOverride string) *Client {
 	return &Client{httpClient: httpClient, baseURLOverride: baseURLOverride}
 }
 
+// endpoint builds the absolute runtime API URL for the supplied application path.
 func (c *Client) endpoint(app, env, path string) (*url.URL, error) {
 	baseURL := c.baseURLOverride
 	if baseURL == "" {
@@ -47,6 +51,7 @@ func (c *Client) endpoint(app, env, path string) (*url.URL, error) {
 	return endpoint, nil
 }
 
+// Do sends a runtime API request and returns its response body or a descriptive error.
 func (c *Client) Do(ctx context.Context, request Request) ([]byte, error) {
 	endpoint, err := c.endpoint(request.App, request.Env, request.Path)
 	if err != nil {

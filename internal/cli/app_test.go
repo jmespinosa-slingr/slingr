@@ -14,14 +14,17 @@ import (
 	"github.com/espinosajuanma/slingr/internal/api"
 )
 
+// memoryStore is an in-memory ConfigStore used to isolate CLI tests.
 type memoryStore struct {
 	values map[string]string
 }
 
+// Load returns a copy of the current test configuration.
 func (s *memoryStore) Load() (map[string]string, error) {
 	return cloneConfig(s.values), nil
 }
 
+// Save replaces the test configuration with a copy of values.
 func (s *memoryStore) Save(values map[string]string) error {
 	s.values = cloneConfig(values)
 	return nil

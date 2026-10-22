@@ -2,8 +2,10 @@ package cli
 
 import "context"
 
+// CommandHandler executes one command using its app, context, and remaining arguments.
 type CommandHandler func(*App, context.Context, []string) error
 
+// CommandAlias maps an alternate command name to a command and optional prefix arguments.
 type CommandAlias struct {
 	Name       string
 	PrefixArgs []string
@@ -24,6 +26,7 @@ type Command struct {
 	Children    []*Command
 }
 
+// cloneCommands recursively copies command metadata so applications can customize it safely.
 func cloneCommands(commands []*Command) []*Command {
 	cloned := make([]*Command, 0, len(commands))
 	for _, command := range commands {
@@ -41,6 +44,7 @@ func cloneCommands(commands []*Command) []*Command {
 	return cloned
 }
 
+// findCommand resolves a command name or alias among the supplied siblings.
 func findCommand(commands []*Command, name string) (*Command, *CommandAlias, bool) {
 	for _, command := range commands {
 		if command.Name == name {
@@ -55,6 +59,7 @@ func findCommand(commands []*Command, name string) (*Command, *CommandAlias, boo
 	return nil, nil, false
 }
 
+// commandNames returns each sibling command name followed by its aliases.
 func commandNames(commands []*Command) []string {
 	var names []string
 	for _, command := range commands {
@@ -66,6 +71,7 @@ func commandNames(commands []*Command) []string {
 	return names
 }
 
+// findCommandPath resolves a nested command path and returns its canonical names.
 func findCommandPath(commands []*Command, path []string) (*Command, []string, bool) {
 	if len(path) == 0 {
 		return nil, nil, false
@@ -85,6 +91,7 @@ func findCommandPath(commands []*Command, path []string) (*Command, []string, bo
 	return child, append(canonicalPath, childPath...), true
 }
 
+// resolveCommand finds the command, its handler arguments, and canonical command path.
 func resolveCommand(commands []*Command, args []string) (*Command, []string, []string, bool) {
 	available := commands
 	var current *Command
