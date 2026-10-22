@@ -22,14 +22,13 @@ settings and login token.
 ## Project structure
 
 - `cmd/slingr` — executable entry point and dependency wiring.
-- `internal/cli` — command dispatch, validation, and request orchestration;
-  command handlers and manual metadata live together in an extensible command
-  tree. API and configuration persistence are injected through small interfaces.
+- `internal/cli` — Slingr command handlers, the in-repo command framework,
+  configuration, help, completion, and request orchestration. API and
+  configuration persistence are injected through small interfaces.
 - `internal/api` — HTTP transport, Slingr URL construction, and API errors.
 - `internal/config` — JSON configuration storage and alias-specific paths.
 - `internal/terminal` — hidden password input.
 - `internal/*/*_test.go` — package-focused tests.
-- `legacy/slingr.bash` — archived Bash implementation for reference.
 
 ## Configuration
 
@@ -60,10 +59,23 @@ used for configuration.
 - `version` — display the CLI version.
 - `path` — display the configuration file path.
 - `app`, `env`, `email` — aliases for reading or setting those config keys.
-- `login [PASSWORD]` — log in; prompts without echo when the password is
-  omitted.
+- `login [PASSWORD] [--impersonate EMAIL]` — log in; prompts without echo when
+  the password is omitted. Impersonation requires the appropriate Slingr
+  permissions.
 - `whoami` — fetch the currently authenticated user.
 - `query` / `q ENTITY [--field VALUE ...]` — query records.
+- `import ENTITY CSV_FILE [--option VALUE ...]` — import CSV records and wait
+  for the background job to finish.
+- `export ENTITY OUTPUT_PATH [--filter VALUE ...]` — export CSV records, wait
+  for the job, and download the result. Use `-` for standard output; `_fields`
+  and `_useFieldNames` are supported API options.
+- `audit ENTITY [RECORD_ID] [--filter VALUE ...]` — fetch entity or record
+  audit logs.
+- `logs [--filter VALUE ...]` — query app monitoring logs.
+- `log MESSAGE --level LEVEL [--additionalInfo JSON]` — create an app log.
+- `jobs list [--filter VALUE ...]` — list background jobs. Other subcommands
+  are `jobs get JOB_ID`, `jobs logs JOB_ID [--filter VALUE ...]`, and
+  `jobs stop|force-stop|cancel|resume JOB_ID`.
 - `aggregate ENTITY JSON_OPERATIONS` — run an aggregate query using an ordered
   JSON array of operations such as `match`, `group`, and `count`.
 - `upload FILE_PATH` — upload a local file and print its metadata, including
@@ -73,7 +85,9 @@ used for configuration.
   with `download ENTITY RECORD_ID FILE_ID OUTPUT_PATH`.
 - `get ENTITY RECORD_ID` — fetch a record.
 - `new` / `add ENTITY [--field VALUE ...]` — create a record.
-- `remove` / `rm ENTITY RECORD_ID` — delete a record.
+- `remove` / `rm ENTITY RECORD_ID` — delete a record. Use query flags such as
+  `remove companies --type a` to delete matching records; query deletion waits
+  for its background job and requires at least one filter.
 - `edit ENTITY RECORD_ID [--field VALUE ...]` — fetch, merge changes, and
   update a record.
 - `action ENTITY ACTION_NAME [RECORD_ID] [--field VALUE ...]` — run an entity
@@ -87,8 +101,8 @@ JSON, supporting strings, numbers, booleans, null, arrays, and objects. Other
 values are kept as plain text. To explicitly pass a JSON string, include its
 JSON quotes, e.g. `--status='"ready"'`.
 
-Use `solutions help` for the command index or `solutions help edit` for the
-full manual page for a command.
+Use `solutions help` for the command index or `solutions help edit` for detailed
+command help.
 
 ```sh
 solutions query holidays --country Argentina
@@ -96,6 +110,9 @@ solutions new holidays --country Argentina --daySettings.date 2026-10-14
 solutions edit holidays d987485b-488e-43c9-b5d4-77ba5dd6950b --active true
 solutions action holidays approve --reason 'manual review'
 solutions action holidays approve d987485b-488e-43c9-b5d4-77ba5dd6950b --approved true
+solutions audit companies --_size 50 --eventTypes CREATE,UPDATE
+solutions jobs list --status RUNNING --_size 20
+solutions export companies companies.csv --type b --_fields name,address.state
 ```
 
 The first action form calls the entity action; supplying a record ID calls the
@@ -111,6 +128,10 @@ solutions aggregate contacts '[{"project":"company,numberOfSkills"},{"group":{"b
 
 Files are uploaded through `POST /files` and downloaded through `GET /files/{id}`
 or the record-files endpoint. See the [files handling reference](https://platform-docs.slingr.io/dev-reference/rest-apis/apps-api/#files-handling).
+
+Imports, exports, and query-based deletes run as background jobs. The CLI waits
+for those jobs to finish; exports are downloaded to the requested output path.
+Use `jobs` to inspect or control other jobs.
 
 ## Bash completion
 

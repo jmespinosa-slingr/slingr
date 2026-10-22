@@ -64,7 +64,7 @@ func TestRegisteredCommandsContainMetadataAndHandlers(t *testing.T) {
 		seenNames[name] = true
 	}
 	for _, command := range application.commands {
-		if command.Summary == "" || command.Description == "" || command.Handler == nil {
+		if command.Summary == "" || command.Description == "" || (command.Handler == nil && len(command.Children) == 0) {
 			t.Errorf("command %q is missing summary, description, or handler", command.Name)
 		}
 	}

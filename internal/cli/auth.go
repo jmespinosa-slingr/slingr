@@ -9,44 +9,38 @@ import (
 	"strings"
 )
 
-var loginCmd = &Command{
-	Name:        "login",
-	Summary:     "authenticate and save an app/environment token",
-	Synopsis:    "[PASSWORD]",
-	Description: "Authenticates with the configured email. If PASSWORD is omitted, reads it from the terminal without echo. The token is stored under the current app and environment for this executable alias.",
-	Arguments:   []string{"PASSWORD: optional password; prefer the hidden interactive prompt."},
-	Examples:    []string{"login"},
-	Endpoints:   []string{"POST /auth/login"},
-	Handler:     (*App).login,
-}
-
-var logoutCmd = &Command{
-	Name:        "logout",
-	Summary:     "end the current app/environment session",
-	Description: "Calls the logout endpoint with the saved token and removes the token and associated user name from this alias's configuration.",
-	Examples:    []string{"logout"},
-	Endpoints:   []string{"POST /auth/logout"},
-	Handler:     (*App).logout,
-}
-
-var tokenCmd = &Command{
-	Name:        "token",
-	Summary:     "print the current app/environment token",
-	Description: "Prints the token saved for the configured app and environment for this executable alias.",
-	Examples:    []string{"token"},
-	Handler:     (*App).printToken,
-}
-
-var whoamiCmd = &Command{
-	Name:        "whoami",
-	Summary:     "show the currently authenticated user",
-	Description: "Fetches the current user associated with the saved app/environment token.",
-	Examples:    []string{"whoami"},
-	Endpoints:   []string{"GET /users/current"},
-	Handler:     (*App).whoami,
-}
-
 func (a *App) login(ctx context.Context, args []string) error {
+	passwordArgs := make([]string, 0, len(args))
+	impersonatedEmail := ""
+	for index := 0; index < len(args); index++ {
+		arg := args[index]
+		if arg == "--impersonate" {
+			if impersonatedEmail != "" || index+1 >= len(args) {
+				return errors.New("usage: login [PASSWORD] [--impersonate EMAIL]")
+			}
+			index++
+			impersonatedEmail = args[index]
+			if impersonatedEmail == "" {
+				return errors.New("--impersonate requires an email address")
+			}
+			continue
+		}
+		if strings.HasPrefix(arg, "--impersonate=") {
+			if impersonatedEmail != "" {
+				return errors.New("--impersonate may only be specified once")
+			}
+			impersonatedEmail = strings.TrimPrefix(arg, "--impersonate=")
+			if impersonatedEmail == "" {
+				return errors.New("--impersonate requires an email address")
+			}
+			continue
+		}
+		passwordArgs = append(passwordArgs, arg)
+	}
+	return a.loginAs(ctx, passwordArgs, impersonatedEmail)
+}
+
+func (a *App) loginAs(ctx context.Context, args []string, impersonatedEmail string) error {
 	if err := a.requireConfig("app", "env", "email"); err != nil {
 		return err
 	}
@@ -62,6 +56,9 @@ func (a *App) login(ctx context.Context, args []string) error {
 		}
 	}
 	payload := map[string]any{"email": a.config["email"], "password": password}
+	if impersonatedEmail != "" {
+		payload["emailImpersonatedUser"] = impersonatedEmail
+	}
 	response, err := a.request(ctx, http.MethodPost, "/auth/login", payload, "")
 	if err != nil {
 		return err

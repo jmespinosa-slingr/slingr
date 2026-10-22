@@ -95,6 +95,12 @@ func New(options Options) (*App, error) {
 			whoamiCmd,
 			queryCmd,
 			aggregateCmd,
+			importCmd,
+			exportCmd,
+			auditCmd,
+			logsCmd,
+			logCmd,
+			jobsCmd,
 			uploadCmd,
 			downloadCmd,
 			getCmd,
@@ -109,6 +115,9 @@ func New(options Options) (*App, error) {
 }
 
 func (a *App) Run(ctx context.Context, args []string) error {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	values, err := a.store.Load()
 	if err != nil {
 		return err

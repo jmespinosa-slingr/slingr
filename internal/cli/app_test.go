@@ -402,8 +402,8 @@ func TestBashCompletion(t *testing.T) {
 	if err := application.Run(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := output.String(), "login\nlogout\n"; got != want {
-		t.Fatalf("completion = %q, want %q", got, want)
+	if got := output.String(); !strings.Contains(got, "login\n") || !strings.Contains(got, "logout\n") || !strings.Contains(got, "logs\n") || !strings.Contains(got, "log\n") {
+		t.Fatalf("completion = %q, want login, logout, log, and logs commands", got)
 	}
 }
 
