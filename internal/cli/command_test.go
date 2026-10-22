@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/espinosajuanma/slingr/internal/api"
+	"github.com/espinosajuanma/slingr/app"
 )
 
 func TestResolveCommandSupportsNestedDispatch(t *testing.T) {
@@ -49,9 +49,9 @@ func TestResolveCommandRejectsUnknownPath(t *testing.T) {
 
 func TestRegisteredCommandsContainMetadataAndHandlers(t *testing.T) {
 	application, err := New(Options{
-		Name:  "slingr",
-		Store: &memoryStore{values: map[string]string{}},
-		API:   api.NewClient(nil, ""),
+		Name:        "slingr",
+		Store:       &memoryStore{values: map[string]string{}},
+		Application: app.New(app.Options{}),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -72,9 +72,9 @@ func TestRegisteredCommandsContainMetadataAndHandlers(t *testing.T) {
 
 func TestAliasesResolveToCanonicalCommands(t *testing.T) {
 	application, err := New(Options{
-		Name:  "solutions",
-		Store: &memoryStore{values: map[string]string{}},
-		API:   api.NewClient(nil, ""),
+		Name:        "solutions",
+		Store:       &memoryStore{values: map[string]string{}},
+		Application: app.New(app.Options{}),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -109,7 +109,7 @@ func TestAliasesResolveToCanonicalCommands(t *testing.T) {
 
 func TestNestedCommandsUseApplicationSliceForHelpAndCompletion(t *testing.T) {
 	store := &memoryStore{values: map[string]string{}}
-	application, output := newTestApp(t, store, api.NewClient(nil, ""), "solutions workspace cu")
+	application, output := newTestApp(t, store, nil, "", "solutions workspace cu")
 	leaf := &Command{
 		Name:        "current",
 		Summary:     "show the current workspace",
@@ -143,11 +143,11 @@ func TestNestedCommandsUseApplicationSliceForHelpAndCompletion(t *testing.T) {
 }
 
 func TestAppCommandsAreIndependentSlices(t *testing.T) {
-	first, err := New(Options{Name: "one", Store: &memoryStore{values: map[string]string{}}, API: api.NewClient(nil, "")})
+	first, err := New(Options{Name: "one", Store: &memoryStore{values: map[string]string{}}, Application: app.New(app.Options{})})
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := New(Options{Name: "two", Store: &memoryStore{values: map[string]string{}}, API: api.NewClient(nil, "")})
+	second, err := New(Options{Name: "two", Store: &memoryStore{values: map[string]string{}}, Application: app.New(app.Options{})})
 	if err != nil {
 		t.Fatal(err)
 	}

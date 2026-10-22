@@ -4,8 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-
-	"github.com/espinosajuanma/slingr/internal/api"
 )
 
 func TestFormatHelpTitleUsesBoldGreenANSI(t *testing.T) {
@@ -19,7 +17,7 @@ func TestFormatHelpTitleUsesBoldGreenANSI(t *testing.T) {
 }
 
 func TestHelpTitlesAreStyledWhenEnabled(t *testing.T) {
-	application, output := newTestApp(t, &memoryStore{values: map[string]string{}}, api.NewClient(nil, ""), "")
+	application, output := newTestApp(t, &memoryStore{values: map[string]string{}}, nil, "", "")
 	application.color = true
 	if err := application.Run(context.Background(), []string{"help", "query"}); err != nil {
 		t.Fatal(err)

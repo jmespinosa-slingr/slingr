@@ -21,14 +21,53 @@ settings and login token.
 
 ## Project structure
 
-- `cmd/slingr` — executable entry point and dependency wiring.
-- `internal/cli` — Slingr command handlers, the in-repo command framework,
-  configuration, help, completion, and request orchestration. API and
-  configuration persistence are injected through small interfaces.
-- `internal/api` — HTTP transport, Slingr URL construction, and API errors.
+- `cmd/slingr` — executable entry point and dependency wiring for the API,
+  application service, and CLI.
+- `internal/cli` — terminal command parsing, configuration, prompts, help,
+  completion, response display, and local file I/O.
+- `app` — public typed Slingr operations and API workflows, including record
+  operations, file transfers, and background-job polling.
+- `internal/api` — private HTTP transport, Slingr URL construction, and API errors.
 - `internal/config` — JSON configuration storage and alias-specific paths.
 - `internal/terminal` — hidden password input.
-- `internal/*/*_test.go` — package-focused tests.
+- `*_test.go` — package and public-API tests.
+
+## Go client
+
+Go projects can import the public `app` package without depending on the CLI or
+internal transport packages:
+
+```go
+import (
+	"context"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/espinosajuanma/slingr/app"
+)
+
+func main() {
+	ctx := context.Background()
+	client := app.New(app.Options{
+		App:        "my-app",
+		Env:        "prod",
+		Token:      os.Getenv("SLINGR_TOKEN"),
+		HTTPClient: &http.Client{Timeout: 60 * time.Second},
+	})
+	records, err := client.GetRecords(ctx, "orders", map[string]any{"status": "open"})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(string(records))
+}
+```
+
+The base URL is optional and defaults to the Slingr runtime URL for the
+configured app and environment. JSON API responses are returned as bytes so
+callers can decode them into application-specific types.
 
 ## Configuration
 

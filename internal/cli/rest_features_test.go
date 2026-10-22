@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/espinosajuanma/slingr/internal/api"
+	"github.com/espinosajuanma/slingr/app"
 )
 
 func featureTestApp(t *testing.T, server *httptest.Server) (*App, *memoryStore, *strings.Builder) {
@@ -20,7 +20,7 @@ func featureTestApp(t *testing.T, server *httptest.Server) (*App, *memoryStore, 
 	store := &memoryStore{values: map[string]string{
 		"app": "example", "env": "dev", "email": "manager@example.com", "example.dev.token": "test-token",
 	}}
-	application, output := newTestApp(t, store, api.NewClient(server.Client(), server.URL+"/runtime/api"), "")
+	application, output := newTestApp(t, store, server.Client(), server.URL+"/runtime/api", "")
 	return application, store, output
 }
 
@@ -130,7 +130,8 @@ func TestWaitForJobPollsUntilFinished(t *testing.T) {
 
 	application, store, _ := featureTestApp(t, server)
 	application.config = cloneConfig(store.values)
-	response, err := application.waitForJob(context.Background(), "job-1")
+	application.application.Configure(app.Config{App: "example", Env: "dev", Token: "test-token"})
+	response, err := application.application.WaitForJob(context.Background(), "job-1")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/espinosajuanma/slingr/internal/api"
+	"github.com/espinosajuanma/slingr/app"
 	"github.com/espinosajuanma/slingr/internal/cli"
 	"github.com/espinosajuanma/slingr/internal/config"
 	"github.com/espinosajuanma/slingr/internal/terminal"
@@ -37,13 +37,16 @@ func main() {
 		os.Getenv("CONFIG_DIR"),
 	)
 	store := config.NewFileStore(configPath)
-	apiClient := api.NewClient(&http.Client{Timeout: 60 * time.Second}, os.Getenv("SLINGR_API_URL"))
+	applicationService := app.New(app.Options{
+		HTTPClient: &http.Client{Timeout: 60 * time.Second},
+		BaseURL:    os.Getenv("SLINGR_API_URL"),
+	})
 	application, err := cli.New(cli.Options{
 		Name:            name,
 		Version:         version,
 		ConfigPath:      configPath,
 		Store:           store,
-		API:             apiClient,
+		Application:     applicationService,
 		Input:           os.Stdin,
 		Output:          os.Stdout,
 		ErrorOutput:     os.Stderr,

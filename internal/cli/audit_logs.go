@@ -2,8 +2,6 @@ package cli
 
 import (
 	"context"
-	"net/http"
-	"net/url"
 	"strings"
 )
 
@@ -23,13 +21,7 @@ func (a *App) auditLogs(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	path := "/data/" + url.PathEscape(entity)
-	if recordID == "" {
-		path += "/auditLogs"
-	} else {
-		path += "/" + url.PathEscape(recordID) + "/auditLogs"
-	}
-	response, err := a.dataRequest(ctx, http.MethodGet, path+queryString(filters), nil)
+	response, err := a.application.AuditLogs(ctx, entity, recordID, filters)
 	if err != nil {
 		return err
 	}

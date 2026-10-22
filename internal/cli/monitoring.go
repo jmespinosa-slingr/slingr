@@ -3,8 +3,7 @@ package cli
 import (
 	"context"
 	"errors"
-	"net/http"
-	"net/url"
+	"fmt"
 	"strings"
 )
 
@@ -14,7 +13,7 @@ func (a *App) logs(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	response, err := a.dataRequest(ctx, http.MethodGet, "/status/logs"+queryString(filters), nil)
+	response, err := a.application.GetLogs(ctx, filters)
 	if err != nil {
 		return err
 	}
@@ -39,18 +38,18 @@ func (a *App) createLog(ctx context.Context, args []string) error {
 		return err
 	}
 	level, ok := fields["level"]
-	if !ok || queryValue(level) == "" {
+	if !ok || fmt.Sprint(level) == "" {
 		return errors.New("--level is required")
 	}
 	payload := map[string]any{"message": message, "level": level}
 	if additionalInfo, ok := fields["additionalInfo"]; ok {
 		payload["additionalInfo"] = additionalInfo
 	}
-	token, err := a.requiredToken()
+	_, err = a.requiredToken()
 	if err != nil {
 		return err
 	}
-	response, err := a.requestWithOptions(ctx, http.MethodPost, "/status/logs", payload, nil, "application/json", "application/json", token)
+	response, err := a.application.CreateLog(ctx, payload)
 	if err != nil {
 		return err
 	}
@@ -63,7 +62,7 @@ func (a *App) listJobs(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	response, err := a.dataRequest(ctx, http.MethodGet, "/status/jobs"+queryString(filters), nil)
+	response, err := a.application.ListJobs(ctx, filters)
 	if err != nil {
 		return err
 	}
@@ -75,7 +74,7 @@ func (a *App) getJob(ctx context.Context, args []string) error {
 	if len(args) != 1 {
 		return errors.New("usage: jobs get JOB_ID")
 	}
-	response, err := a.dataRequest(ctx, http.MethodGet, "/status/jobs/"+url.PathEscape(args[0]), nil)
+	response, err := a.application.GetJob(ctx, args[0])
 	if err != nil {
 		return err
 	}
@@ -91,8 +90,7 @@ func (a *App) getJobLogs(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	path := "/status/jobs/" + url.PathEscape(args[0]) + "/logs" + queryString(filters)
-	response, err := a.dataRequest(ctx, http.MethodGet, path, nil)
+	response, err := a.application.GetJobLogs(ctx, args[0], filters)
 	if err != nil {
 		return err
 	}

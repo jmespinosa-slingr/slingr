@@ -12,8 +12,6 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-
-	"github.com/espinosajuanma/slingr/internal/api"
 )
 
 func TestCLIIntegrationWithMockServer(t *testing.T) {
@@ -150,7 +148,7 @@ func TestCLIIntegrationWithMockServer(t *testing.T) {
 	store := &memoryStore{values: map[string]string{
 		"app": "example", "env": "dev", "email": "ada@example.com",
 	}}
-	application, output := newTestApp(t, store, api.NewClient(server.Client(), server.URL+basePath), "")
+	application, output := newTestApp(t, store, server.Client(), server.URL+basePath, "")
 
 	commands := [][]string{
 		{"login", "secret"},

@@ -8,18 +8,13 @@ import (
 	"os"
 	"strings"
 
-	"github.com/espinosajuanma/slingr/internal/api"
+	"github.com/espinosajuanma/slingr/app"
 )
 
 // ConfigStore loads and persists the CLI's string-valued settings.
 type ConfigStore interface {
 	Load() (map[string]string, error)
 	Save(map[string]string) error
-}
-
-// API is the transport contract used by command handlers.
-type API interface {
-	Do(context.Context, api.Request) ([]byte, error)
 }
 
 // PasswordPrompt reads a password from the input and writes any prompt to output.
@@ -31,7 +26,7 @@ type Options struct {
 	Version         string
 	ConfigPath      string
 	Store           ConfigStore
-	API             API
+	Application     *app.Service
 	Input           io.Reader
 	Output          io.Writer
 	ErrorOutput     io.Writer
@@ -46,7 +41,7 @@ type App struct {
 	version         string
 	configPath      string
 	store           ConfigStore
-	api             API
+	application     *app.Service
 	input           io.Reader
 	output          io.Writer
 	errorOutput     io.Writer
@@ -66,8 +61,8 @@ func New(options Options) (*App, error) {
 	if options.Store == nil {
 		return nil, errors.New("config store is required")
 	}
-	if options.API == nil {
-		return nil, errors.New("API client is required")
+	if options.Application == nil {
+		return nil, errors.New("application service is required")
 	}
 	if options.Input == nil {
 		options.Input = os.Stdin
@@ -83,7 +78,7 @@ func New(options Options) (*App, error) {
 		version:         options.Version,
 		configPath:      options.ConfigPath,
 		store:           options.Store,
-		api:             options.API,
+		application:     options.Application,
 		input:           options.Input,
 		output:          options.Output,
 		errorOutput:     options.ErrorOutput,
@@ -157,6 +152,11 @@ func (a *App) Run(ctx context.Context, args []string) error {
 			return err
 		}
 	}
+	a.application.Configure(app.Config{
+		App:   a.config["app"],
+		Env:   a.config["env"],
+		Token: a.config[a.tokenKey()],
+	})
 	return command.Handler(a, ctx, commandArgs)
 }
 

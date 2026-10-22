@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
-	"net/url"
 	"strings"
 )
 
@@ -28,7 +26,7 @@ func (a *App) query(ctx context.Context, args []string) error {
 	if err := validateEntityName(args, "usage: query ENTITY [--field VALUE ...]"); err != nil {
 		return err
 	}
-	token, err := a.requiredToken()
+	_, err := a.requiredToken()
 	if err != nil {
 		return err
 	}
@@ -36,15 +34,7 @@ func (a *App) query(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	values := url.Values{}
-	for key, value := range params {
-		values.Set(key, queryValue(value))
-	}
-	path := "/data/" + url.PathEscape(args[0])
-	if encoded := values.Encode(); encoded != "" {
-		path += "?" + encoded
-	}
-	response, err := a.request(ctx, http.MethodGet, path, nil, token)
+	response, err := a.application.GetRecords(ctx, args[0], params)
 	if err != nil {
 		return err
 	}
@@ -66,7 +56,7 @@ func (a *App) aggregate(ctx context.Context, args []string) error {
 	if payload == nil {
 		return errors.New("aggregate operations must be a JSON array")
 	}
-	response, err := a.dataRequest(ctx, http.MethodPut, "/data/"+url.PathEscape(args[0])+"/aggregate", payload)
+	response, err := a.application.AggregateRecords(ctx, args[0], payload)
 	if err != nil {
 		return err
 	}
@@ -81,7 +71,7 @@ func (a *App) get(ctx context.Context, args []string) error {
 	if len(args) != 2 {
 		return errors.New("usage: get ENTITY RECORD_ID")
 	}
-	response, err := a.dataRequest(ctx, http.MethodGet, "/data/"+url.PathEscape(args[0])+"/"+url.PathEscape(args[1]), nil)
+	response, err := a.application.GetRecord(ctx, args[0], args[1])
 	if err != nil {
 		return err
 	}
@@ -97,7 +87,7 @@ func (a *App) create(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	response, err := a.dataRequest(ctx, http.MethodPost, "/data/"+url.PathEscape(args[0]), payload)
+	response, err := a.application.CreateRecord(ctx, args[0], payload)
 	if err != nil {
 		return err
 	}
@@ -116,7 +106,7 @@ func (a *App) remove(ctx context.Context, args []string) error {
 		if len(args) != 2 {
 			return errors.New("record deletion does not accept query flags")
 		}
-		response, err := a.dataRequest(ctx, http.MethodDelete, "/data/"+url.PathEscape(args[0])+"/"+url.PathEscape(args[1]), nil)
+		response, err := a.application.DeleteRecord(ctx, args[0], args[1])
 		if err != nil {
 			return err
 		}
@@ -137,13 +127,7 @@ func (a *App) remove(ctx context.Context, args []string) error {
 	if !hasFilter {
 		return errors.New("query deletion requires at least one filter")
 	}
-	filters["_async"] = true
-	path := "/data/" + url.PathEscape(args[0]) + queryString(filters)
-	response, err := a.dataRequest(ctx, http.MethodDelete, path, nil)
-	if err != nil {
-		return err
-	}
-	completed, err := a.waitForJobResponse(ctx, response)
+	completed, err := a.application.DeleteRecords(ctx, args[0], filters)
 	if err != nil {
 		return err
 	}
@@ -162,20 +146,7 @@ func (a *App) edit(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	path := "/data/" + url.PathEscape(args[0]) + "/" + url.PathEscape(args[1])
-	currentBody, err := a.dataRequest(ctx, http.MethodGet, path, nil)
-	if err != nil {
-		return err
-	}
-	var current map[string]any
-	if err := json.Unmarshal(currentBody, &current); err != nil {
-		return fmt.Errorf("decode existing record: %w", err)
-	}
-	if current == nil {
-		return errors.New("existing record response must be a JSON object")
-	}
-	mergeMaps(current, changes)
-	response, err := a.dataRequest(ctx, http.MethodPut, path, current)
+	response, err := a.application.UpdateRecord(ctx, args[0], args[1], changes)
 	if err != nil {
 		return err
 	}
@@ -197,19 +168,11 @@ func (a *App) action(ctx context.Context, args []string) error {
 		recordID = args[index]
 		index++
 	}
-	path := "/data/" + url.PathEscape(entity) + "/" + url.PathEscape(actionName)
-	if recordID != "" {
-		path = "/data/" + url.PathEscape(entity) + "/" + url.PathEscape(recordID) + "/" + url.PathEscape(actionName)
-	}
 	payload, err := parseFlags(args[index:])
 	if err != nil {
 		return err
 	}
-	response, err := a.dataRequest(ctx, http.MethodPut, path, payload)
-	if err != nil {
-		return err
-	}
-	response, err = a.waitForJobIfPresent(ctx, response)
+	response, err := a.application.RunAction(ctx, entity, actionName, recordID, payload)
 	if err != nil {
 		return err
 	}

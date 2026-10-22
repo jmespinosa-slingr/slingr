@@ -2,10 +2,8 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
 	"strings"
 )
 
@@ -57,23 +55,9 @@ func (a *App) loginAs(ctx context.Context, args []string, impersonatedEmail stri
 			return err
 		}
 	}
-	payload := map[string]any{"email": a.config["email"], "password": password}
-	if impersonatedEmail != "" {
-		payload["emailImpersonatedUser"] = impersonatedEmail
-	}
-	response, err := a.request(ctx, http.MethodPost, "/auth/login", payload, "")
+	auth, err := a.application.Login(ctx, a.config["email"], password, impersonatedEmail)
 	if err != nil {
 		return err
-	}
-	var auth struct {
-		Token    string `json:"token"`
-		UserName string `json:"userName"`
-	}
-	if err := json.Unmarshal(response, &auth); err != nil {
-		return fmt.Errorf("decode login response: %w", err)
-	}
-	if auth.Token == "" {
-		return errors.New("login response did not contain a token")
 	}
 	a.config[a.tokenKey()] = auth.Token
 	if auth.UserName != "" {
@@ -90,11 +74,11 @@ func (a *App) logout(ctx context.Context, args []string) error {
 	if len(args) != 0 {
 		return errors.New("usage: logout")
 	}
-	token, err := a.requiredToken()
+	_, err := a.requiredToken()
 	if err != nil {
 		return err
 	}
-	response, err := a.request(ctx, http.MethodPost, "/auth/logout", nil, token)
+	response, err := a.application.Logout(ctx)
 	if err != nil {
 		return err
 	}
@@ -124,11 +108,11 @@ func (a *App) whoami(ctx context.Context, args []string) error {
 	if len(args) != 0 {
 		return errors.New("usage: whoami")
 	}
-	token, err := a.requiredToken()
+	_, err := a.requiredToken()
 	if err != nil {
 		return err
 	}
-	response, err := a.requestWithOptions(ctx, http.MethodGet, "/users/current", nil, nil, "application/json", "application/json", token)
+	response, err := a.application.CurrentUser(ctx)
 	if err != nil {
 		return err
 	}

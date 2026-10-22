@@ -117,32 +117,3 @@ func setNested(root map[string]any, path []string, value any) error {
 	current[leaf] = value
 	return nil
 }
-
-// mergeMaps recursively merges changes into destination, replacing scalar values.
-func mergeMaps(destination, changes map[string]any) {
-	for key, change := range changes {
-		changeObject, ok := change.(map[string]any)
-		if !ok {
-			destination[key] = change
-			continue
-		}
-		destinationObject, ok := destination[key].(map[string]any)
-		if !ok {
-			destinationObject = make(map[string]any)
-			destination[key] = destinationObject
-		}
-		mergeMaps(destinationObject, changeObject)
-	}
-}
-
-// queryValue converts a parsed flag value into its query or multipart representation.
-func queryValue(value any) string {
-	if text, ok := value.(string); ok {
-		return text
-	}
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		return fmt.Sprint(value)
-	}
-	return string(encoded)
-}

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/espinosajuanma/slingr/internal/api"
+	"github.com/espinosajuanma/slingr/app"
 )
 
 // memoryStore is an in-memory ConfigStore used to isolate CLI tests.
@@ -38,17 +38,22 @@ func cloneConfig(values map[string]string) map[string]string {
 	return copy
 }
 
-func newTestApp(t *testing.T, store *memoryStore, client API, completionLine string) (*App, *strings.Builder) {
-	return newTestAppWithInput(t, store, client, completionLine, strings.NewReader(""))
+func newTestApplicationService(httpClient *http.Client, baseURL string) *app.Service {
+	return app.New(app.Options{HTTPClient: httpClient, BaseURL: baseURL})
 }
 
-func newTestAppWithInput(t *testing.T, store *memoryStore, client API, completionLine string, input io.Reader) (*App, *strings.Builder) {
+func newTestApp(t *testing.T, store *memoryStore, httpClient *http.Client, baseURL, completionLine string) (*App, *strings.Builder) {
+	return newTestAppWithInput(t, store, httpClient, baseURL, completionLine, strings.NewReader(""))
+}
+
+func newTestAppWithInput(t *testing.T, store *memoryStore, httpClient *http.Client, baseURL, completionLine string, input io.Reader) (*App, *strings.Builder) {
 	t.Helper()
 	output := &strings.Builder{}
+	applicationService := newTestApplicationService(httpClient, baseURL)
 	application, err := New(Options{
 		Name:           "solutions",
 		Store:          store,
-		API:            client,
+		Application:    applicationService,
 		Input:          input,
 		Output:         output,
 		ErrorOutput:    &strings.Builder{},
@@ -62,7 +67,7 @@ func newTestAppWithInput(t *testing.T, store *memoryStore, client API, completio
 
 func TestConfigCommandIsGenericAndPersistsValues(t *testing.T) {
 	store := &memoryStore{values: map[string]string{}}
-	application, output := newTestApp(t, store, api.NewClient(nil, ""), "")
+	application, output := newTestApp(t, store, nil, "", "")
 	if err := application.Run(context.Background(), []string{"config", "custom.key", "one", "value with spaces"}); err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +84,7 @@ func TestConfigCommandIsGenericAndPersistsValues(t *testing.T) {
 
 func TestAppEnvEmailAliasesReadAndWriteConfig(t *testing.T) {
 	store := &memoryStore{values: map[string]string{"app": "solutions"}}
-	application, output := newTestApp(t, store, api.NewClient(nil, ""), "")
+	application, output := newTestApp(t, store, nil, "", "")
 	commands := [][]string{
 		{"env", "prod"},
 		{"email", "juan@example.com"},
@@ -105,7 +110,7 @@ func TestCurrentPrintsConfiguredAppEnvironment(t *testing.T) {
 	store := &memoryStore{values: map[string]string{
 		"app": "solutions", "env": "prod", "email": "juan@example.com",
 	}}
-	application, output := newTestApp(t, store, api.NewClient(nil, ""), "")
+	application, output := newTestApp(t, store, nil, "", "")
 	if err := application.Run(context.Background(), []string{"current"}); err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +120,7 @@ func TestCurrentPrintsConfiguredAppEnvironment(t *testing.T) {
 }
 
 func TestVersionPathAndNoCommandHelp(t *testing.T) {
-	application, output := newTestApp(t, &memoryStore{values: map[string]string{}}, api.NewClient(nil, ""), "")
+	application, output := newTestApp(t, &memoryStore{values: map[string]string{}}, nil, "", "")
 	application.version = "1.2.3"
 	application.configPath = "/tmp/solutions/config.json"
 	for _, args := range [][]string{{"version"}, {"path"}} {
@@ -138,7 +143,8 @@ func TestSetupWizardRetainsExistingValuesWhenInputIsEmpty(t *testing.T) {
 	application, output := newTestAppWithInput(
 		t,
 		store,
-		api.NewClient(nil, ""),
+		nil,
+		"",
 		"",
 		strings.NewReader("\n\nada@example.com\n"),
 	)
@@ -159,11 +165,39 @@ func TestSetupWizardRetainsExistingValuesWhenInputIsEmpty(t *testing.T) {
 	}
 }
 
+func TestSetupWizardConfiguresApplicationBeforeLogin(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/runtime/api/auth/login" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.String())
+			http.NotFound(w, r)
+			return
+		}
+		var payload map[string]string
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Error(err)
+		}
+		if payload["email"] != "ada@example.com" || payload["password"] != "secret" {
+			t.Errorf("login payload = %#v", payload)
+		}
+		_, _ = io.WriteString(w, `{"token":"setup-token","userName":"Ada"}`)
+	}))
+	defer server.Close()
+
+	store := &memoryStore{values: map[string]string{}}
+	application, _ := newTestAppWithInput(t, store, server.Client(), server.URL+"/runtime/api", "", strings.NewReader("example\ndev\nada@example.com\n"))
+	if err := application.Run(context.Background(), []string{"login", "secret"}); err != nil {
+		t.Fatal(err)
+	}
+	if store.values["example.dev.token"] != "setup-token" {
+		t.Fatalf("saved token = %q, want setup-token", store.values["example.dev.token"])
+	}
+}
+
 func TestConfiguredNoArgsShowsHelp(t *testing.T) {
 	store := &memoryStore{values: map[string]string{
 		"app": "existing-app", "env": "staging", "email": "ada@example.com",
 	}}
-	application, output := newTestApp(t, store, api.NewClient(nil, ""), "")
+	application, output := newTestApp(t, store, nil, "", "")
 	if err := application.Run(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}
@@ -249,8 +283,7 @@ func TestDataCommandsAndDynamicActions(t *testing.T) {
 	store := &memoryStore{values: map[string]string{
 		"app": "example", "env": "dev", "email": "user@example.com", "example.dev.token": "test-token",
 	}}
-	client := api.NewClient(server.Client(), server.URL+"/runtime/api")
-	application, _ := newTestApp(t, store, client, "")
+	application, _ := newTestApp(t, store, server.Client(), server.URL+"/runtime/api", "")
 	commands := [][]string{
 		{"query", "holidays", "--country", "Argentina", "--active", "true", "--daySettings.date", "2026-10-14"},
 		{"q", "holidays", "--country", "Argentina", "--active", "true", "--daySettings.date", "2026-10-14"},
@@ -328,7 +361,7 @@ func TestWhoamiAggregateAndFileTransfers(t *testing.T) {
 	store := &memoryStore{values: map[string]string{
 		"app": "example", "env": "dev", "email": "ada@example.com", "example.dev.token": "test-token",
 	}}
-	application, output := newTestApp(t, store, api.NewClient(server.Client(), server.URL+"/runtime/api"), "")
+	application, output := newTestApp(t, store, server.Client(), server.URL+"/runtime/api", "")
 	sourcePath := filepath.Join(t.TempDir(), "upload.dat")
 	if err := os.WriteFile(sourcePath, fileContents, 0600); err != nil {
 		t.Fatal(err)
@@ -381,7 +414,7 @@ func TestLoginTokenAndLogout(t *testing.T) {
 	store := &memoryStore{values: map[string]string{
 		"app": "example", "env": "staging", "email": "ada@example.com",
 	}}
-	application, _ := newTestApp(t, store, api.NewClient(server.Client(), server.URL+"/runtime/api"), "")
+	application, _ := newTestApp(t, store, server.Client(), server.URL+"/runtime/api", "")
 	if err := application.Run(context.Background(), []string{"login", "secret", "password"}); err != nil {
 		t.Fatal(err)
 	}
@@ -401,7 +434,7 @@ func TestLoginTokenAndLogout(t *testing.T) {
 
 func TestBashCompletion(t *testing.T) {
 	store := &memoryStore{values: map[string]string{}}
-	application, output := newTestApp(t, store, api.NewClient(nil, ""), "solutions lo")
+	application, output := newTestApp(t, store, nil, "", "solutions lo")
 	if err := application.Run(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}
@@ -412,7 +445,7 @@ func TestBashCompletion(t *testing.T) {
 
 func TestHelpIndexAndManualPages(t *testing.T) {
 	store := &memoryStore{values: map[string]string{}}
-	application, output := newTestApp(t, store, api.NewClient(nil, ""), "")
+	application, output := newTestApp(t, store, nil, "", "")
 	if err := application.Run(context.Background(), []string{"help"}); err != nil {
 		t.Fatal(err)
 	}
@@ -463,7 +496,7 @@ func TestHelpIndexAndManualPages(t *testing.T) {
 }
 
 func TestHelpUnknownCommandIsActionable(t *testing.T) {
-	application, _ := newTestApp(t, &memoryStore{values: map[string]string{}}, api.NewClient(nil, ""), "")
+	application, _ := newTestApp(t, &memoryStore{values: map[string]string{}}, nil, "", "")
 	err := application.Run(context.Background(), []string{"help", "missing"})
 	if err == nil || !strings.Contains(err.Error(), "solutions help") {
 		t.Fatalf("help error = %v, expected command index hint", err)
