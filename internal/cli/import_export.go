@@ -14,6 +14,9 @@ import (
 )
 
 func (a *App) importRecords(ctx context.Context, args []string) error {
+	if err := validateEntityName(args, "usage: import ENTITY CSV_FILE [--option VALUE ...]"); err != nil {
+		return err
+	}
 	if len(args) < 2 {
 		return errors.New("usage: import ENTITY CSV_FILE [--option VALUE ...]")
 	}
@@ -65,6 +68,9 @@ func (a *App) importRecords(ctx context.Context, args []string) error {
 }
 
 func (a *App) exportRecords(ctx context.Context, args []string) error {
+	if err := validateEntityName(args, "usage: export ENTITY OUTPUT_PATH [--filter VALUE ...]"); err != nil {
+		return err
+	}
 	if len(args) < 2 {
 		return errors.New("usage: export ENTITY OUTPUT_PATH [--filter VALUE ...]")
 	}

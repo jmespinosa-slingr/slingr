@@ -11,9 +11,20 @@ import (
 	"strings"
 )
 
+func validateEntityName(args []string, usage string) error {
+	if len(args) == 0 {
+		return errors.New(usage)
+	}
+	name := strings.TrimSpace(args[0])
+	if name == "" || strings.HasPrefix(name, "--") {
+		return errors.New(usage)
+	}
+	return nil
+}
+
 func (a *App) query(ctx context.Context, args []string) error {
-	if len(args) < 1 {
-		return errors.New("usage: query ENTITY [--field VALUE ...]")
+	if err := validateEntityName(args, "usage: query ENTITY [--field VALUE ...]"); err != nil {
+		return err
 	}
 	token, err := a.requiredToken()
 	if err != nil {
@@ -39,6 +50,9 @@ func (a *App) query(ctx context.Context, args []string) error {
 }
 
 func (a *App) aggregate(ctx context.Context, args []string) error {
+	if err := validateEntityName(args, "usage: aggregate ENTITY JSON_OPERATIONS"); err != nil {
+		return err
+	}
 	if len(args) != 2 {
 		return errors.New("usage: aggregate ENTITY JSON_OPERATIONS")
 	}
@@ -57,6 +71,9 @@ func (a *App) aggregate(ctx context.Context, args []string) error {
 }
 
 func (a *App) get(ctx context.Context, args []string) error {
+	if err := validateEntityName(args, "usage: get ENTITY RECORD_ID"); err != nil {
+		return err
+	}
 	if len(args) != 2 {
 		return errors.New("usage: get ENTITY RECORD_ID")
 	}
@@ -68,8 +85,8 @@ func (a *App) get(ctx context.Context, args []string) error {
 }
 
 func (a *App) create(ctx context.Context, args []string) error {
-	if len(args) < 1 {
-		return errors.New("usage: new ENTITY [--field VALUE ...]")
+	if err := validateEntityName(args, "usage: new ENTITY [--field VALUE ...]"); err != nil {
+		return err
 	}
 	payload, err := parseFlags(args[1:])
 	if err != nil {
@@ -83,6 +100,9 @@ func (a *App) create(ctx context.Context, args []string) error {
 }
 
 func (a *App) remove(ctx context.Context, args []string) error {
+	if err := validateEntityName(args, "usage: remove ENTITY RECORD_ID | remove ENTITY --filter VALUE ..."); err != nil {
+		return err
+	}
 	if len(args) < 2 {
 		return errors.New("usage: remove ENTITY RECORD_ID | remove ENTITY --filter VALUE ...")
 	}
@@ -125,6 +145,9 @@ func (a *App) remove(ctx context.Context, args []string) error {
 }
 
 func (a *App) edit(ctx context.Context, args []string) error {
+	if err := validateEntityName(args, "usage: edit ENTITY RECORD_ID [--field VALUE ...]"); err != nil {
+		return err
+	}
 	if len(args) < 2 {
 		return errors.New("usage: edit ENTITY RECORD_ID [--field VALUE ...]")
 	}
@@ -153,6 +176,9 @@ func (a *App) edit(ctx context.Context, args []string) error {
 }
 
 func (a *App) action(ctx context.Context, args []string) error {
+	if err := validateEntityName(args, "usage: action ENTITY ACTION_NAME [RECORD_ID] [--field VALUE ...]"); err != nil {
+		return err
+	}
 	if len(args) < 2 {
 		return errors.New("usage: action ENTITY ACTION_NAME [RECORD_ID] [--field VALUE ...]")
 	}

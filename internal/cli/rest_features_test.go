@@ -24,6 +24,50 @@ func featureTestApp(t *testing.T, server *httptest.Server) (*App, *memoryStore, 
 	return application, store, output
 }
 
+func TestEntityCommandsRejectFlagWithoutEntityName(t *testing.T) {
+	var requests atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		_, _ = io.Copy(io.Discard, r.Body)
+		http.Error(w, `{"message":"unexpected request"}`, http.StatusNotFound)
+	}))
+	defer server.Close()
+
+	application, _, _ := featureTestApp(t, server)
+	importPath := filepath.Join(t.TempDir(), "import.csv")
+	if err := os.WriteFile(importPath, []byte("name\nAda\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	commands := []struct {
+		args  []string
+		usage string
+	}{
+		{[]string{"query", "--dev.tasks"}, "usage: query ENTITY [--field VALUE ...]"},
+		{[]string{"q", "--dev.tasks"}, "usage: query ENTITY [--field VALUE ...]"},
+		{[]string{"query", ""}, "usage: query ENTITY [--field VALUE ...]"},
+		{[]string{"aggregate", "--dev.tasks", "[]"}, "usage: aggregate ENTITY JSON_OPERATIONS"},
+		{[]string{"get", "--dev.tasks", "record-1"}, "usage: get ENTITY RECORD_ID"},
+		{[]string{"new", "--dev.tasks"}, "usage: new ENTITY [--field VALUE ...]"},
+		{[]string{"remove", "--dev.tasks", "--filter", "value"}, "usage: remove ENTITY RECORD_ID | remove ENTITY --filter VALUE ..."},
+		{[]string{"edit", "--dev.tasks", "record-1"}, "usage: edit ENTITY RECORD_ID [--field VALUE ...]"},
+		{[]string{"action", "--dev.tasks", "refresh"}, "usage: action ENTITY ACTION_NAME [RECORD_ID] [--field VALUE ...]"},
+		{[]string{"audit", "--dev.tasks"}, "usage: audit ENTITY [RECORD_ID] [--filter VALUE ...]"},
+		{[]string{"import", "--dev.tasks", importPath}, "usage: import ENTITY CSV_FILE [--option VALUE ...]"},
+		{[]string{"export", "--dev.tasks", filepath.Join(t.TempDir(), "export.csv")}, "usage: export ENTITY OUTPUT_PATH [--filter VALUE ...]"},
+		{[]string{"download", "--dev.tasks", "record-1", "file-1", "-"}, "usage: download FILE_ID OUTPUT_PATH | download ENTITY RECORD_ID FILE_ID OUTPUT_PATH"},
+	}
+	for _, command := range commands {
+		err := application.Run(context.Background(), command.args)
+		if err == nil || err.Error() != command.usage {
+			t.Errorf("run %v error = %v, want %q", command.args, err, command.usage)
+		}
+	}
+	if got := requests.Load(); got != 0 {
+		t.Errorf("API request count = %d, want 0", got)
+	}
+}
+
 func TestImpersonatedLoginAndQueryDeleteWaitForJob(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method + " " + r.URL.Path {

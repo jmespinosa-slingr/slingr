@@ -2,15 +2,14 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"net/url"
 	"strings"
 )
 
 func (a *App) auditLogs(ctx context.Context, args []string) error {
-	if len(args) < 1 {
-		return errors.New("usage: audit ENTITY [RECORD_ID] [--filter VALUE ...]")
+	if err := validateEntityName(args, "usage: audit ENTITY [RECORD_ID] [--filter VALUE ...]"); err != nil {
+		return err
 	}
 	entity := args[0]
 	filtersStart := 1

@@ -76,6 +76,9 @@ func (a *App) download(ctx context.Context, args []string) error {
 		path = "/files/" + url.PathEscape(args[0])
 		outputPath = args[1]
 	case 4:
+		if err := validateEntityName(args, "usage: download FILE_ID OUTPUT_PATH | download ENTITY RECORD_ID FILE_ID OUTPUT_PATH"); err != nil {
+			return err
+		}
 		path = "/data/" + url.PathEscape(args[0]) + "/" + url.PathEscape(args[1]) + "/files/" + url.PathEscape(args[2])
 		outputPath = args[3]
 	default:
