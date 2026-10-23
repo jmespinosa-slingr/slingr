@@ -52,7 +52,7 @@ import (
 func main() {
 	ctx := context.Background()
 	client := app.New(app.Options{
-		App:        "my-app",
+		AppName:    "my-app",
 		Env:        "prod",
 		Token:      os.Getenv("SLINGR_TOKEN"),
 		HTTPClient: &http.Client{Timeout: 60 * time.Second},

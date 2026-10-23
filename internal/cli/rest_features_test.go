@@ -130,7 +130,7 @@ func TestWaitForJobPollsUntilFinished(t *testing.T) {
 
 	application, store, _ := featureTestApp(t, server)
 	application.config = cloneConfig(store.values)
-	application.application.Configure(app.Config{App: "example", Env: "dev", Token: "test-token"})
+	application.application.Configure(app.Config{AppName: "example", Env: "dev", Token: "test-token"})
 	response, err := application.application.WaitForJob(context.Background(), "job-1")
 	if err != nil {
 		t.Fatal(err)

@@ -19,7 +19,7 @@ type Client struct {
 
 // Request describes one runtime API call and its optional payload or raw body.
 type Request struct {
-	App         string
+	AppName     string
 	Env         string
 	Method      string
 	Path        string
@@ -39,10 +39,10 @@ func NewClient(httpClient *http.Client, baseURLOverride string) *Client {
 }
 
 // endpoint builds the absolute runtime API URL for the supplied application path.
-func (c *Client) endpoint(app, env, path string) (*url.URL, error) {
+func (c *Client) endpoint(appName, env, path string) (*url.URL, error) {
 	baseURL := c.baseURLOverride
 	if baseURL == "" {
-		baseURL = fmt.Sprintf("https://%s.slingrs.io/%s/runtime/api", app, env)
+		baseURL = fmt.Sprintf("https://%s.slingrs.io/%s/runtime/api", appName, env)
 	}
 	endpoint, err := url.Parse(strings.TrimRight(baseURL, "/") + path)
 	if err != nil {
@@ -53,7 +53,7 @@ func (c *Client) endpoint(app, env, path string) (*url.URL, error) {
 
 // Do sends a runtime API request and returns its response body or a descriptive error.
 func (c *Client) Do(ctx context.Context, request Request) ([]byte, error) {
-	endpoint, err := c.endpoint(request.App, request.Env, request.Path)
+	endpoint, err := c.endpoint(request.AppName, request.Env, request.Path)
 	if err != nil {
 		return nil, err
 	}

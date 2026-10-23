@@ -153,9 +153,9 @@ func (a *App) Run(ctx context.Context, args []string) error {
 		}
 	}
 	a.application.Configure(app.Config{
-		App:   a.config["app"],
-		Env:   a.config["env"],
-		Token: a.config[a.tokenKey()],
+		AppName: a.config["app"],
+		Env:     a.config["env"],
+		Token:   a.config[a.tokenKey()],
 	})
 	return command.Handler(a, ctx, commandArgs)
 }

@@ -37,7 +37,7 @@ func TestClientBuildsRequestAndEncodesJSON(t *testing.T) {
 
 	client := NewClient(server.Client(), server.URL+"/runtime/api")
 	got, err := client.Do(context.Background(), Request{
-		App: "example", Env: "dev", Method: http.MethodPut,
+		AppName: "example", Env: "dev", Method: http.MethodPut,
 		Path: "/data/orders/o-1/approve", Payload: map[string]any{"approved": true}, Token: "secret",
 	})
 	if err != nil {
@@ -66,7 +66,7 @@ func TestClientSurfacesAPIMessage(t *testing.T) {
 	defer server.Close()
 	client := NewClient(server.Client(), server.URL)
 	_, err := client.Do(context.Background(), Request{
-		App: "example", Env: "dev", Method: http.MethodGet, Path: "/resource", Token: "bad",
+		AppName: "example", Env: "dev", Method: http.MethodGet, Path: "/resource", Token: "bad",
 	})
 	if err == nil || !strings.Contains(err.Error(), "invalid token") {
 		t.Fatalf("error = %v, want API message", err)

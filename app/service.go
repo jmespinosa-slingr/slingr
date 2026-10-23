@@ -24,14 +24,14 @@ type transport interface {
 
 // Config identifies the runtime and credentials used by Service.
 type Config struct {
-	App   string
-	Env   string
-	Token string
+	AppName string
+	Env     string
+	Token   string
 }
 
 // Options configures the runtime target and HTTP connection for a Service.
 type Options struct {
-	App        string
+	AppName    string
 	Env        string
 	Token      string
 	BaseURL    string
@@ -62,7 +62,7 @@ type ExportResult struct {
 // optional; nil and empty values use the standard HTTP client and Slingr URLs.
 func New(options Options) *Service {
 	return newService(api.NewClient(options.HTTPClient, options.BaseURL), Config{
-		App: options.App, Env: options.Env, Token: options.Token,
+		AppName: options.AppName, Env: options.Env, Token: options.Token,
 	})
 }
 
@@ -288,7 +288,7 @@ func (s *Service) GetRecordFile(ctx context.Context, entity, recordID, fileID st
 }
 
 func (s *Service) request(ctx context.Context, method, path string, payload any, body io.Reader, contentType, accept string, authenticated bool) ([]byte, error) {
-	if strings.TrimSpace(s.config.App) == "" {
+	if strings.TrimSpace(s.config.AppName) == "" {
 		return nil, errors.New("missing app")
 	}
 	if strings.TrimSpace(s.config.Env) == "" {
@@ -298,14 +298,14 @@ func (s *Service) request(ctx context.Context, method, path string, payload any,
 		return nil, fmt.Errorf("invalid env %q: expected dev, staging, or prod", s.config.Env)
 	}
 	if authenticated && s.config.Token == "" {
-		return nil, fmt.Errorf("no token for %s-%s; run login", s.config.App, s.config.Env)
+		return nil, fmt.Errorf("no token for %s-%s; run login", s.config.AppName, s.config.Env)
 	}
 	token := s.config.Token
 	if !authenticated {
 		token = ""
 	}
 	return s.transport.Do(ctx, api.Request{
-		App:         s.config.App,
+		AppName:     s.config.AppName,
 		Env:         s.config.Env,
 		Method:      method,
 		Path:        path,

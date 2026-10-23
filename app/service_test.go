@@ -44,7 +44,7 @@ func TestLoginAndRecordOperations(t *testing.T) {
 	defer server.Close()
 
 	service := newService(api.NewClient(server.Client(), server.URL+"/runtime/api"), Config{
-		App: "example", Env: "dev", Token: "previous-token",
+		AppName: "example", Env: "dev", Token: "previous-token",
 	})
 
 	auth, err := service.Login(context.Background(), "ada@example.com", "secret", "grace@example.com")
@@ -55,7 +55,7 @@ func TestLoginAndRecordOperations(t *testing.T) {
 		t.Fatalf("login result = %#v", auth)
 	}
 
-	service.Configure(Config{App: "example", Env: "dev", Token: auth.Token})
+	service.Configure(Config{AppName: "example", Env: "dev", Token: auth.Token})
 	records, err := service.GetRecords(context.Background(), "projects", map[string]any{
 		"active": true, "owner.name": "Ada Lovelace",
 	})
@@ -86,7 +86,7 @@ func TestDeleteRecordsWaitsForJob(t *testing.T) {
 	defer server.Close()
 
 	service := newService(api.NewClient(server.Client(), server.URL+"/runtime/api"), Config{
-		App: "example", Env: "prod", Token: "session-token",
+		AppName: "example", Env: "prod", Token: "session-token",
 	})
 	result, err := service.DeleteRecords(context.Background(), "projects", map[string]any{"status": "archived"})
 	if err != nil {
@@ -104,7 +104,7 @@ func TestAuthenticatedOperationRequiresTokenBeforeTransport(t *testing.T) {
 	}))
 	defer server.Close()
 
-	service := newService(api.NewClient(server.Client(), server.URL), Config{App: "example", Env: "dev"})
+	service := newService(api.NewClient(server.Client(), server.URL), Config{AppName: "example", Env: "dev"})
 	if _, err := service.GetRecord(context.Background(), "projects", "project-1"); err == nil {
 		t.Fatal("GetRecord succeeded without a token")
 	}

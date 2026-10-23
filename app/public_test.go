@@ -23,7 +23,7 @@ func TestPublicClientUsesStandardHTTPConfiguration(t *testing.T) {
 	defer server.Close()
 
 	client := slingrapp.New(slingrapp.Options{
-		App:        "example",
+		AppName:    "example",
 		Env:        "prod",
 		Token:      "external-token",
 		BaseURL:    server.URL + "/runtime/api",
