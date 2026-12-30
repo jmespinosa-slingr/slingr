@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/espinosajuanma/slingr/app"
+	"github.com/jmespinosa-slingr/slingr/app"
 )
 
 func TestResolveCommandSupportsNestedDispatch(t *testing.T) {

@@ -10,7 +10,7 @@ Requires Go 1.26 or newer.
 
 ```sh
 mkdir -p "$HOME/.local/bin"
-GOBIN="$HOME/.local/bin" go install github.com/espinosajuanma/slingr/cmd/slingr@latest
+GOBIN="$HOME/.local/bin" go install github.com/jmespinosa-slingr/slingr/cmd/slingr@latest
 ln -sfn "$HOME/.local/bin/slingr" "$HOME/.local/bin/solutions"
 ln -sfn "$HOME/.local/bin/slingr" "$HOME/.local/bin/hq"
 ```
@@ -46,7 +46,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/espinosajuanma/slingr/app"
+	"github.com/jmespinosa-slingr/slingr/app"
 )
 
 func main() {

@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/espinosajuanma/slingr/internal/api"
+	"github.com/jmespinosa-slingr/slingr/internal/api"
 )
 
 func TestLoginAndRecordOperations(t *testing.T) {

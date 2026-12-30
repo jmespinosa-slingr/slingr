@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/espinosajuanma/slingr/internal/api"
+	"github.com/jmespinosa-slingr/slingr/internal/api"
 )
 
 const jobPollInterval = 500 * time.Millisecond

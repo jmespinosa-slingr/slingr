@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/espinosajuanma/slingr/app"
-	"github.com/espinosajuanma/slingr/internal/cli"
-	"github.com/espinosajuanma/slingr/internal/config"
-	"github.com/espinosajuanma/slingr/internal/terminal"
+	"github.com/jmespinosa-slingr/slingr/app"
+	"github.com/jmespinosa-slingr/slingr/internal/cli"
+	"github.com/jmespinosa-slingr/slingr/internal/config"
+	"github.com/jmespinosa-slingr/slingr/internal/terminal"
 )
 
 var version = "dev"

@@ -12,7 +12,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/espinosajuanma/slingr/app"
+	"github.com/jmespinosa-slingr/slingr/app"
 )
 
 func featureTestApp(t *testing.T, server *httptest.Server) (*App, *memoryStore, *strings.Builder) {

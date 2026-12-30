@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	slingrapp "github.com/espinosajuanma/slingr/app"
+	slingrapp "github.com/jmespinosa-slingr/slingr/app"
 )
 
 func TestPublicClientUsesStandardHTTPConfiguration(t *testing.T) {

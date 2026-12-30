@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/espinosajuanma/slingr/app"
+	"github.com/jmespinosa-slingr/slingr/app"
 )
 
 // memoryStore is an in-memory ConfigStore used to isolate CLI tests.

@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/espinosajuanma/slingr/app"
+	"github.com/jmespinosa-slingr/slingr/app"
 )
 
 // ConfigStore loads and persists the CLI's string-valued settings.
